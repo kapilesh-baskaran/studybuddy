@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyBuddy - Project Team Finder</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            
+            <!-- Left Side: Profile Circle & Brand -->
+            <div class="flex items-center gap-3">
+                <!-- Profile Avatar Circle (Unlocked only after profile creation) -->
+                <div id="headerProfileArea" class="hidden relative">
+                    <button onclick="toggleProfileDropdown()" id="headerAvatarBtn" class="w-10 h-10 rounded-full bg-indigo-600/20 text-indigo-400 font-extrabold flex items-center justify-center border-2 border-indigo-500 hover:scale-105 active:scale-95 transition-all">
+                        U
+                    </button>
+                    <!-- Floating Dropdown Profile Control Panel -->
+                    <div id="profileDropdown" class="hidden absolute left-0 mt-3 w-64 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 space-y-3">
+                        <div class="border-b border-slate-800 pb-2">
+                            <h4 id="dropdownName" class="font-bold text-sm text-slate-100">User Name</h4>
+                            <p id="dropdownDept" class="text-xs text-slate-400">Department</p>
+                        </div>
+                        
+                        <!-- Toggle inside Profile Circle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800/80 p-2.5 rounded-xl">
+                            <span class="text-xs font-semibold text-slate-300">Active Search</span>
+                            <button id="dropdownStatusBtn" onclick="toggleActiveStatus()" class="relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-slate-700">
+                                <span id="dropdownStatusThumb" class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition duration-200 ease-in-out translate-x-0"></span>
+                            </button>
+                        </div>
+
+                        <!-- Edit Profile Details Shortcut -->
+                        <button onclick="openEditProfileModal()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/60 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-gear text-indigo-400"></i> Edit Profile Details
+                        </button>
+
+                        <!-- Logout / Reset Option -->
+                        <button onclick="handleLogout()" class="w-full py-2 bg-rose-950/40 hover:bg-rose-900/40 text-rose-400 border border-rose-900/30 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="bg-indigo-600 p-2 rounded-lg shadow-lg shadow-indigo-500/20">
+                        <i class="fa-solid fa-users-gear text-sm text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-md sm:text-lg tracking-tight bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">StudyBuddy</h1>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Guidelines Info Badge (Real-time Adaptive Status) -->
+            <div class="flex items-center gap-3">
+                <span id="connectionBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    <i id="connectionBadgeIcon" class="fa-solid fa-circle-nodes mr-1.5 animate-pulse"></i> <span id="connectionBadgeText">Connecting Cloud...</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+
+        <!-- AUTH/PROFILE CREATION & LOGIN WALL -->
+        <div id="authWallContainer" class="flex-1 flex items-center justify-center py-6">
+            <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+                
+                <!-- Tab Switches for Login and Signup -->
+                <div class="flex bg-slate-950 p-1 rounded-2xl border border-slate-800/80">
+                    <button id="authTabLoginBtn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 text-sm font-bold text-indigo-400 bg-slate-900/80 rounded-xl border border-slate-800 transition-all">
+                        <i class="fa-solid fa-lock-open mr-2"></i> Log In
+                    </button>
+                    <button id="authTabSignupBtn" onclick="switchAuthTab('signup')" class="flex-1 py-2.5 text-sm font-medium text-slate-400 hover:text-slate-200 transition-all">
+                        <i class="fa-solid fa-user-plus mr-2"></i> Create Profile
+                    </button>
+                </div>
+
+                <!-- LOGIN PANEL -->
+                <div id="panelLogin" class="space-y-6">
+                    <div class="text-center space-y-2">
+                        <h2 class="text-2xl font-extrabold text-slate-100">Welcome Back</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">Log in using your registered registration number and password to retrieve your directory matching details.</p>
+                        <p class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 py-1.5 px-3 rounded-lg inline-block">
+                            <i class="fa-solid fa-lightbulb mr-1"></i> Sandbox tip: Use <strong>911221106041</strong> and password <strong>password123</strong> to test immediately!
+                        </p>
+                    </div>
+
+                    <form onsubmit="handleAuthLoginSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Registration Number <span class="text-red-500">*</span></label>
+                            <input type="text" id="loginRegNo" required placeholder="e.g., 912321104001" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password <span class="text-red-500">*</span></label>
+                            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25">
+                            <i class="fa-solid fa-right-to-bracket"></i> Enter Dashboard
+                        </button>
+                    </form>
+                </div>
+
+                <!-- SIGNUP / REGISTRATION PANEL -->
+                <div id="panelSignup" class="hidden space-y-6">
+                    <div class="text-center space-y-2">
+                        <h2 class="text-2xl font-extrabold text-slate-100">Register Student Profile</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">Create a profile to publish your technical skills and connect with other project teams on campus.</p>
+                    </div>
+
+                    <form id="authProfileForm" onsubmit="handleAuthProfileSubmit(event)" class="space-y-6">
+                        <!-- Security Setup -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950 p-4 border border-slate-800/80 rounded-2xl">
+                            <div class="sm:col-span-2">
+                                <span class="text-[10px] font-extrabold tracking-widest text-indigo-400 uppercase block mb-2">Account Security Credentials</span>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Choose Password <span class="text-red-500">*</span></label>
+                                <input type="password" id="authProfPassword" required placeholder="Minimum 6 characters" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Confirm Password <span class="text-red-500">*</span></label>
+                                <input type="password" id="authProfPasswordConfirm" required placeholder="Re-enter password" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <!-- Personal & Academic Coordinates -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Student Name -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Full Name <span class="text-red-500">*</span></label>
+                                <input type="text" id="authProfName" required placeholder="John Doe" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+
+                            <!-- Registration Number -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Registration Number <span class="text-red-500">*</span></label>
+                                <input type="text" id="authProfRegNo" required placeholder="e.g., 912321104001" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+
+                            <!-- Department -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Department <span class="text-red-500">*</span></label>
+                                <select id="authProfDept" required class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500 transition-colors">
+                                    <option value="" disabled selected>Select Department</option>
+                                    <option value="CSE">Computer Science Engineering (CSE)</option>
+                                    <option value="ECE">Electronics & Communication (ECE)</option>
+                                    <option value="IT">Information Technology (IT)</option>
+                                    <option value="EEE">Electrical & Electronics (EEE)</option>
+                                    <option value="MECH">Mechanical Engineering (MECH)</option>
+                                    <option value="CIVIL">Civil Engineering (CIVIL)</option>
+                                </select>
+                            </div>
+
+                            <!-- Year of Study -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Year of Study <span class="text-red-500">*</span></label>
+                                <select id="authProfYear" required class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500 transition-colors">
+                                    <option value="" disabled selected>Select Current Year</option>
+                                    <option value="1st Year">1st Year</option>
+                                    <option value="2nd Year">2nd Year</option>
+                                    <option value="3rd Year">3rd Year</option>
+                                    <option value="4th Year">4th Year</option>
+                                </select>
+                            </div>
+
+                            <!-- Section -->
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Section <span class="text-red-500">*</span></label>
+                                <select id="authProfSection" required class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500 transition-colors">
+                                    <option value="" disabled selected>Select Section</option>
+                                    <option value="A">Section A</option>
+                                    <option value="B">Section B</option>
+                                    <option value="C">Section C</option>
+                                    <option value="D">Section D</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Laptop Possession Toggle -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="text-indigo-400 text-lg">
+                                        <i class="fa-solid fa-laptop"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-semibold text-slate-200">Laptop Possession</h4>
+                                        <p class="text-xs text-slate-400">Do you have a personal laptop for technical collaboration?</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="authLaptopToggleBtn" onclick="toggleAuthLaptopForm()" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-slate-700">
+                                    <span id="authLaptopToggleThumb" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-0"></span>
+                                </button>
+                            </div>
+
+                            <!-- Dynamic Laptop Brand Field -->
+                            <div id="authLaptopBrandSection" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Laptop Brand / Model Name</label>
+                                <input type="text" id="authProfLaptopBrand" placeholder="e.g., Lenovo Legion, MacBook Air M2" class="w-full px-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+
+                        <!-- Skills Known Inputs -->
+                        <div class="space-y-3">
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Skills & Core Technical Strengths</label>
+                            <div class="flex flex-col gap-2">
+                                <div class="flex gap-2">
+                                    <input type="text" id="authSkillInput" placeholder="Add a skill (e.g., Python, Figma, React, Android, C++)..." class="flex-1 px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                                    <button type="button" onclick="addAuthSkillFromInput()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2">
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-2 mt-2" id="authSelectedSkillsContainer">
+                                    <span class="text-xs text-slate-500 italic">No skills registered yet</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Setup Active Status Default Toggle -->
+                        <div class="flex items-start gap-3 bg-indigo-950/20 border border-indigo-950/50 p-4 rounded-xl">
+                            <div class="flex items-center h-5 mt-0.5">
+                                <input type="checkbox" id="authProfIsActiveCheckbox" checked class="h-4 w-4 rounded border-slate-800 bg-slate-950 text-indigo-600 focus:ring-indigo-500">
+                            </div>
+                            <div class="text-xs">
+                                <label for="authProfIsActiveCheckbox" class="font-bold text-slate-200">Set Profile "Active" Immediately</label>
+                                <p class="text-slate-400 mt-0.5">Show yourself in the directory instantly so potential teammates from other sections can match with you.</p>
+                            </div>
+                        </div>
+
+                        <!-- Auth Wall Submit Button -->
+                        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/25">
+                            <i class="fa-solid fa-user-check"></i> Register & Open Project Directory
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- APP DASHBOARD LAYOUT GRID (Visible only when authenticated/profile is set) -->
+        <div id="appDashboardContainer" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Side Control Column (Profile Switcher & Nav) -->
+            <div class="lg:col-span-4 space-y-6">
+                
+                <!-- Quick Navigation & Status Box -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Navigation Dashboard</h2>
+                    
+                    <!-- App Navigation Tabs -->
+                    <div class="space-y-2">
+                        <button id="tabFindBtn" onclick="switchTab('find')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/10">
+                            <span class="flex items-center gap-3">
+                                <i class="fa-solid fa-user-group"></i> Find Project Partners
+                            </span>
+                            <span id="activeCountBadge" class="bg-indigo-700 text-xs px-2 py-0.5 rounded-md font-semibold text-indigo-100">0 Active</span>
+                        </button>
+                        
+                        <button id="tabRequestsBtn" onclick="switchTab('requests')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                            <span class="flex items-center gap-3">
+                                <i class="fa-solid fa-paper-plane"></i> Request Status
+                            </span>
+                            <span id="requestsCountBadge" class="bg-slate-800 text-slate-500 text-xs px-2 py-0.5 rounded-md font-semibold border border-slate-700">0 New</span>
+                        </button>
+
+                        <button id="tabMessagesBtn" onclick="switchTab('messages')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white">
+                            <span class="flex items-center gap-3">
+                                <i class="fa-solid fa-comments"></i> Messages
+                            </span>
+                            <span id="activeChatsCountBadge" class="bg-slate-800 text-slate-500 text-xs px-2 py-0.5 rounded-md font-semibold border border-slate-700">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- My Active Details Card (Live Signup Sync) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">My Profile Details</h2>
+                        <button onclick="openEditProfileModal()" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </button>
+                    </div>
+                    <div class="space-y-3 text-xs text-slate-300">
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Reg No:</span>
+                            <span id="mySidebarRegNo" class="font-mono font-bold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Year & Section:</span>
+                            <span id="mySidebarYearSec" class="font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Laptop:</span>
+                            <span id="mySidebarLaptop" class="font-semibold">--</span>
+                        </div>
+                        <div class="space-y-1.5 pt-1">
+                            <span class="text-slate-500 block">Core Technical Skills:</span>
+                            <div id="mySidebarSkills" class="flex flex-wrap gap-1">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Statistics Block -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Active Skills Breakdown</h2>
+                    <div id="skillsChart" class="space-y-2.5">
+                        <!-- Dynamic Skills stats go here -->
+                        <p class="text-xs text-slate-500">No matching search data</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Side Dynamic View Column -->
+            <div class="lg:col-span-8">
+                
+                <!-- VIEW 1: FIND PARTNERS (Active Directory) -->
+                <div id="viewFindPartners" class="space-y-6">
+                    
+                    <!-- Search & Filter Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                        <div class="flex flex-col md:flex-row gap-3">
+                            <!-- Live Search Input -->
+                            <div class="flex-1 relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Search by name, reg number, or specific skill..." class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+                            
+                            <!-- Toggle Filter: Has Laptop -->
+                            <button id="filterLaptopBtn" onclick="toggleLaptopFilter()" class="px-4 py-2.5 bg-slate-950 border border-slate-800 hover:border-indigo-500/50 rounded-xl text-sm font-medium text-slate-300 flex items-center justify-center gap-2 transition-colors">
+                                <i class="fa-solid fa-laptop text-slate-400"></i>
+                                <span>Needs Laptop</span>
+                                <span id="laptopFilterIndicator" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            </button>
+                        </div>
+
+                        <!-- Multi-select Dropdown Filters -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <!-- Department Filter -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Department</label>
+                                <select id="filterDept" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                                    <option value="">All Departments</option>
+                                    <option value="CSE">Computer Science (CSE)</option>
+                                    <option value="ECE">Electronics (ECE)</option>
+                                    <option value="IT">Information Tech (IT)</option>
+                                    <option value="EEE">Electrical (EEE)</option>
+                                    <option value="MECH">Mechanical (MECH)</option>
+                                    <option value="CIVIL">Civil (CIVIL)</option>
+                                </select>
+                            </div>
+
+                            <!-- Year Filter -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Academic Year</label>
+                                <select id="filterYear" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                                    <option value="">All Years</option>
+                                    <option value="1st Year">1st Year</option>
+                                    <option value="2nd Year">2nd Year</option>
+                                    <option value="3rd Year">3rd Year</option>
+                                    <option value="4th Year">4th Year</option>
+                                </select>
+                            </div>
+
+                            <!-- Section Filter -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Section</label>
+                                <select id="filterSection" onchange="applyFilters()" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                                    <option value="">All Sections</option>
+                                    <option value="A">Section A</option>
+                                    <option value="B">Section B</option>
+                                    <option value="C">Section C</option>
+                                    <option value="D">Section D</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Profiles Directory List -->
+                    <div id="directoryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Dynamic Profile Cards generated here -->
+                    </div>
+
+                    <!-- Empty Directory Handler -->
+                    <div id="emptyDirectoryState" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-4 shadow-xl">
+                        <div class="inline-flex p-4 bg-slate-950 rounded-full border border-slate-800 text-slate-600 text-3xl">
+                            <i class="fa-solid fa-users-slash"></i>
+                        </div>
+                        <div class="max-w-md mx-auto">
+                            <h3 class="font-semibold text-slate-200">No Active Project Partners Available</h3>
+                            <p class="text-sm text-slate-400 mt-1">There are no matching students actively open for collaboration. Change your profile status to active in your profile corner, or adjust filters above to broaden your search.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- VIEW 2: COLLABORATION REQUESTS STATUS -->
+                <div id="viewRequests" class="hidden space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                        <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-100">Team Collaboration Requests</h2>
+                                <p class="text-xs text-slate-400 font-medium">Track and respond to matchmaking requests. Accepted matches unlock immediate chat.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Column 1: Received Requests -->
+                            <div class="space-y-4">
+                                <h3 class="text-xs font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
+                                    <i class="fa-solid fa-bell"></i> Requests Received
+                                </h3>
+                                <div id="receivedRequestsList" class="space-y-3">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+
+                            <!-- Column 2: Sent Requests Tracker -->
+                            <div class="space-y-4">
+                                <h3 class="text-xs font-bold text-purple-400 uppercase tracking-widest flex items-center gap-2">
+                                    <i class="fa-solid fa-paper-plane"></i> Requests Sent
+                                </h3>
+                                <div id="sentRequestsList" class="space-y-3">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: INBOX MESSAGES -->
+                <div id="viewMessages" class="hidden space-y-6">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                        <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-100">Your Conversations</h2>
+                                <p class="text-xs text-slate-400 font-medium">Coordinate presentation tasks, hackathon schedules, and skills distribution with your approved matches.</p>
+                            </div>
+                            <!-- Live search input inside messages tab -->
+                            <div class="relative w-full md:w-64">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                </span>
+                                <input type="text" id="msgSearchInput" oninput="renderConversationsTab()" placeholder="Search mutual friends..." class="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors">
+                            </div>
+                        </div>
+
+                        <div id="conversationsContainer" class="space-y-3">
+                            <!-- Dynamic list of approved mutual teammates -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- SLIDING CHAT WINDOW (One-to-One Match Messaging System) -->
+    <div id="chatSlidingWindow" class="fixed inset-y-0 right-0 w-full max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl z-50 flex flex-col transform translate-x-full transition-transform duration-300">
+        <!-- Chat Header -->
+        <div class="p-4 border-b border-slate-800 bg-slate-950 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div id="chatAvatar" class="w-10 h-10 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-extrabold text-sm">
+                    OP
+                </div>
+                <div>
+                    <h3 id="chatPartnerName" class="font-bold text-slate-100 text-sm">Partner Name</h3>
+                    <p class="text-[10px] text-emerald-400 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Active Chatroom
+                    </p>
+                </div>
+            </div>
+            <button onclick="closeChatWindow()" class="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition-colors">
+                <i class="fa-solid fa-times text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Chat Messages Area -->
+        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Messages will feed here dynamically -->
+        </div>
+
+        <!-- Chat Message Input Area with Mock Multimedia Option -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950 relative">
+            <!-- Attachment Options Popover Panel -->
+            <div id="attachmentPopover" class="hidden absolute bottom-20 left-4 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-2xl w-52 space-y-1.5 z-50 animate-fade-in">
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-2 mb-1">Attachment Options</p>
+                <button type="button" onclick="handleMockAttachment('photo')" class="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-all">
+                    <i class="fa-solid fa-image text-emerald-400 text-sm w-4 text-center"></i> Photo / Gallery
+                </button>
+                <button type="button" onclick="handleMockAttachment('camera')" class="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-all">
+                    <i class="fa-solid fa-camera text-indigo-400 text-sm w-4 text-center"></i> Use Camera
+                </button>
+                <button type="button" onclick="handleMockAttachment('doc')" class="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-all">
+                    <i class="fa-solid fa-file-word text-blue-400 text-sm w-4 text-center"></i> Document
+                </button>
+                <button type="button" onclick="handleMockAttachment('pdf')" class="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-all">
+                    <i class="fa-solid fa-file-pdf text-rose-400 text-sm w-4 text-center"></i> PDF File
+                </button>
+            </div>
+
+            <form id="chatSendForm" onsubmit="handleSendChatMessage(event)" class="flex items-center gap-2">
+                <!-- PLUS button for multimedia attachment menu -->
+                <button type="button" onclick="toggleAttachmentPopover(event)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2.5 rounded-xl transition-all border border-slate-700/60 flex items-center justify-center" title="Attach file option">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                </button>
+                <input type="text" id="chatInput" placeholder="Type a professional matching message..." class="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white p-2.5 px-4 rounded-xl transition-all shadow-lg shadow-indigo-600/25">
+                    <i class="fa-solid fa-paper-plane text-sm"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Popups & Toast Messaging Dialog -->
+    <div id="toastMessage" class="fixed bottom-5 right-5 z-50 transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-indigo-600 border border-indigo-500 text-slate-100 px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3">
+            <span id="toastIcon" class="text-white text-lg"><i class="fa-solid fa-circle-check"></i></span>
+            <p id="toastText" class="text-sm font-semibold"></p>
+        </div>
+    </div>
+
+    <!-- Details View / Connect Modal -->
+    <div id="detailsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300" id="modalCard">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-800 flex justify-between items-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center font-extrabold text-indigo-400 text-xl border border-slate-700" id="modalInitials">
+                        JD
+                    </div>
+                    <div>
+                        <h3 id="modalName" class="font-bold text-slate-100 text-lg">Student Name</h3>
+                        <p id="modalRegNo" class="text-xs text-slate-400 font-mono">Reg No: 91000288</p>
+                    </div>
+                </div>
+                <button onclick="closeDetailsModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">Department</span>
+                        <span id="modalDept" class="text-sm font-bold text-slate-200">CSE</span>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">Year & Section</span>
+                        <span id="modalYearSec" class="text-sm font-bold text-slate-200">3rd Year (B)</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">Laptop Ownership</span>
+                        <span id="modalLaptopStatus" class="inline-flex px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-500/10 text-indigo-400">Yes</span>
+                    </div>
+                    <span id="modalLaptopBrand" class="text-xs text-slate-300 font-medium italic block">MacBook Air M1</span>
+                </div>
+
+                <div class="space-y-1.5">
+                    <span class="block text-[10px] font-bold text-slate-500 uppercase">Technical Core Strengths</span>
+                    <div id="modalSkills" class="flex flex-wrap gap-1.5">
+                        <!-- Skills filled dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-5 border-t border-slate-800 bg-slate-950/50 flex flex-col gap-3">
+                <div class="bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 p-3 rounded-xl flex gap-3 items-center">
+                    <i class="fa-solid fa-lock text-sm"></i>
+                    <p class="text-xs leading-tight font-medium">Coordinate on-campus hackathon or semester assignments securely.</p>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button onclick="closeDetailsModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-xl text-xs font-semibold transition-all">Close</button>
+                    <button id="modalConnectBtn" onclick="sendCollaborationRequest()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Send Collaboration Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-300" id="editModalCard">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-800 flex justify-between items-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-slate-850 flex items-center justify-center text-indigo-400 border border-slate-700">
+                        <i class="fa-solid fa-user-gear text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-100 text-lg">Edit My Profile Details</h3>
+                        <p class="text-xs text-slate-400">Update your project matches & partner coordinates</p>
+                    </div>
+                </div>
+                <button onclick="closeEditProfileModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleEditProfileSubmit(event)">
+                <!-- Modal Body -->
+                <div class="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+                    <!-- Academic Details -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Full Name</label>
+                            <input type="text" id="editProfName" required class="w-full px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Department</label>
+                            <select id="editProfDept" required class="w-full px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500">
+                                <option value="CSE">Computer Science Engineering (CSE)</option>
+                                <option value="ECE">Electronics & Communication (ECE)</option>
+                                <option value="IT">Information Technology (IT)</option>
+                                <option value="EEE">Electrical & Electronics (EEE)</option>
+                                <option value="MECH">Mechanical Engineering (MECH)</option>
+                                <option value="CIVIL">Civil Engineering (CIVIL)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Year of Study</label>
+                            <select id="editProfYear" required class="w-full px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500">
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1.5">Section</label>
+                            <select id="editProfSection" required class="w-full px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-300 focus:outline-none focus:border-indigo-500">
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                                <option value="C">Section C</option>
+                                <option value="D">Section D</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Laptop Setup -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="text-indigo-400 text-lg"><i class="fa-solid fa-laptop"></i></div>
+                                <div>
+                                    <h4 class="text-xs font-semibold text-slate-200">Laptop Possession</h4>
+                                    <p class="text-[10px] text-slate-400">Own a laptop for technical hackathons?</p>
+                                </div>
+                            </div>
+                            <button type="button" id="editLaptopToggleBtn" onclick="toggleEditLaptopForm()" class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-slate-700">
+                                <span id="editLaptopToggleThumb" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-0"></span>
+                            </button>
+                        </div>
+                        <div id="editLaptopBrandSection" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Laptop Model / Brand</label>
+                            <input type="text" id="editProfLaptopBrand" placeholder="e.g., Lenovo Legion, MacBook Air" class="w-full px-4 py-2 bg-slate-900 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <!-- Skills Setup -->
+                    <div class="space-y-3">
+                        <label class="block text-xs font-semibold text-slate-400 uppercase">Edit Skills & Core Strengths</label>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex gap-2">
+                                <input type="text" id="editSkillInput" placeholder="Add a skill (e.g., Python, Figma)..." class="flex-1 px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                                <button type="button" onclick="addEditSkillFromInput()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-xl text-sm font-semibold transition-colors flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i> Add
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-1" id="editSelectedSkillsContainer">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="p-5 border-t border-slate-800 bg-slate-950/50 flex justify-end gap-3">
+                    <button type="button" onclick="closeEditProfileModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-100 rounded-xl text-xs font-semibold transition-all">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-600/20">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firestore / Firebase Integration Module -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global State Tree
+        window.state = {
+            isProfileCreated: false,
+            isOfflineMode: false, // Adaptive sandbox state trigger
+            currentTab: 'find',
+            activeAuthTab: 'login',
+            myProfile: null,
+            filters: {
+                search: '',
+                dept: '',
+                year: '',
+                section: '',
+                hasLaptop: false
+            },
+            chats: {},
+            currentActiveChatPartner: null,
+            requests: {
+                sent: [],
+                received: []
+            },
+            profiles: [], // Synchronized directly from the cloud or local storage fallback
+            selectedModalId: null,
+            tempAuthSkills: [], // Holds skills during signup sequence
+            tempEditSkills: [], // Holds skills during edit sequence
+            editFormLaptopPossession: false
+        };
+
+        // Firebase Context Setup variables
+        let app, db, auth;
+        let authUser = null;
+        const appId = 'studybuddy-college-production'; // Unique workspace collection route
+
+        // Preloaded classmates to seed the directory if empty
+        const defaultPeers = [
+            {
+                id: 'std_1',
+                regno: '911221104008',
+                password: 'password123',
+                name: 'Aravind Swamy',
+                dept: 'CSE',
+                year: '3rd Year',
+                section: 'A',
+                hasLaptop: true,
+                laptopBrand: 'Asus ROG Zephyrus',
+                skills: ['Python', 'Django', 'ML', 'SQL', 'Git'],
+                isActive: true
+            },
+            {
+                id: 'std_2',
+                regno: '911221106041',
+                password: 'password123',
+                name: 'Pooja Hegde',
+                dept: 'ECE',
+                year: '3rd Year',
+                section: 'B',
+                hasLaptop: true,
+                laptopBrand: 'HP Pavilion',
+                skills: ['Embedded Systems', 'IoT', 'C++', 'MATLAB'],
+                isActive: true
+            },
+            {
+                id: 'std_3',
+                regno: '911221105022',
+                password: 'password123',
+                name: 'Rahul Nair',
+                dept: 'IT',
+                year: '4th Year',
+                section: 'C',
+                hasLaptop: true,
+                laptopBrand: 'Lenovo ThinkPad',
+                skills: ['Java', 'Spring Boot', 'SQL', 'Docker', 'AWS'],
+                isActive: true
+            },
+            {
+                id: 'std_4',
+                regno: '911221204015',
+                password: 'password123',
+                name: 'Meera Krishnan',
+                dept: 'CSE',
+                year: '2nd Year',
+                section: 'A',
+                hasLaptop: false,
+                laptopBrand: '',
+                skills: ['HTML5', 'CSS3', 'Tailwind CSS', 'JavaScript', 'UI Design'],
+                isActive: true
+            },
+            {
+                id: 'std_5',
+                regno: '911221114004',
+                password: 'password123',
+                name: 'Vijay Joseph',
+                dept: 'MECH',
+                year: '4th Year',
+                section: 'D',
+                hasLaptop: true,
+                laptopBrand: 'Dell Inspiron 15',
+                skills: ['AutoCAD', 'SolidWorks', 'Python', 'Data Science'],
+                isActive: true
+            }
+        ];
+
+        // Central Database Fail-safe Check
+        function isOffline() {
+            return window.state.isOfflineMode || !db;
+        }
+
+        // Adaptive Data Layer Helpers
+        async function getProfileData(regno) {
+            if (isOffline()) {
+                const offlineProfiles = JSON.parse(localStorage.getItem('studybuddy_offline_profiles') || '[]');
+                let profile = offlineProfiles.find(p => p.regno === regno);
+                if (!profile) {
+                    profile = defaultPeers.find(p => p.regno === regno);
+                }
+                return profile ? { exists: () => true, data: () => profile } : { exists: () => false };
+            } else {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', regno);
+                return await getDoc(ref);
+            }
+        }
+
+        async function saveProfileData(regno, payload) {
+            if (isOffline()) {
+                const offlineProfiles = JSON.parse(localStorage.getItem('studybuddy_offline_profiles') || '[]');
+                const idx = offlineProfiles.findIndex(p => p.regno === regno);
+                if (idx > -1) {
+                    offlineProfiles[idx] = payload;
+                } else {
+                    offlineProfiles.push(payload);
+                }
+                localStorage.setItem('studybuddy_offline_profiles', JSON.stringify(offlineProfiles));
+                updateLocalStateFromOffline();
+                return true;
+            } else {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', regno);
+                await setDoc(ref, payload);
+            }
+        }
+
+        async function saveRequestData(reqPayload) {
+            if (isOffline()) {
+                const offlineReqs = JSON.parse(localStorage.getItem('studybuddy_offline_requests') || '[]');
+                reqPayload.id = `req_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+                offlineReqs.push(reqPayload);
+                localStorage.setItem('studybuddy_offline_requests', JSON.stringify(offlineReqs));
+                updateLocalStateFromOffline();
+                return reqPayload.id;
+            } else {
+                const reqRef = collection(db, 'artifacts', appId, 'public', 'data', 'requests');
+                await addDoc(reqRef, reqPayload);
+            }
+        }
+
+        async function updateRequestStatus(reqId, status) {
+            if (isOffline()) {
+                const offlineReqs = JSON.parse(localStorage.getItem('studybuddy_offline_requests') || '[]');
+                const req = offlineReqs.find(r => r.id === reqId);
+                if (req) {
+                    req.status = status;
+                    localStorage.setItem('studybuddy_offline_requests', JSON.stringify(offlineReqs));
+                    updateLocalStateFromOffline();
+                }
+            } else {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'requests', reqId);
+                await updateDoc(ref, { status: status });
+            }
+        }
+
+        async function saveMessageData(msgPayload) {
+            if (isOffline()) {
+                const offlineMsgs = JSON.parse(localStorage.getItem('studybuddy_offline_messages') || '[]');
+                msgPayload.id = `msg_${Date.now()}`;
+                offlineMsgs.push(msgPayload);
+                localStorage.setItem('studybuddy_offline_messages', JSON.stringify(offlineMsgs));
+                updateLocalStateFromOffline();
+            } else {
+                const msgRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+                await addDoc(msgRef, msgPayload);
+            }
+        }
+
+        // Offline Sandbox State Synchronizer
+        function updateLocalStateFromOffline() {
+            if (!isOffline()) return;
+
+            // Load profiles
+            const offlineProfiles = JSON.parse(localStorage.getItem('studybuddy_offline_profiles') || '[]');
+            const allProfilesMap = {};
+            defaultPeers.forEach(p => { allProfilesMap[p.regno] = p; });
+            offlineProfiles.forEach(p => { allProfilesMap[p.regno] = p; });
+            window.state.profiles = Object.values(allProfilesMap);
+
+            // Load requests
+            const offlineReqs = JSON.parse(localStorage.getItem('studybuddy_offline_requests') || '[]');
+            const sentList = [];
+            const receivedList = [];
+            if (window.state.myProfile) {
+                const myRegNo = window.state.myProfile.regno;
+                offlineReqs.forEach(req => {
+                    if (req.senderRegNo === myRegNo) {
+                        sentList.push(req);
+                    } else if (req.receiverRegNo === myRegNo) {
+                        receivedList.push(req);
+                    }
+                });
+            }
+            window.state.requests.sent = sentList;
+            window.state.requests.received = receivedList;
+
+            // Load messages
+            const offlineMsgs = JSON.parse(localStorage.getItem('studybuddy_offline_messages') || '[]');
+            const messageMap = {};
+            offlineMsgs.forEach(msg => {
+                const k1 = `${msg.senderRegNo}_to_${msg.receiverRegNo}`;
+                const k2 = `${msg.receiverRegNo}_to_${msg.senderRegNo}`;
+                if (!messageMap[k1]) messageMap[k1] = [];
+                if (!messageMap[k2]) messageMap[k2] = [];
+                messageMap[k1].push(msg);
+                messageMap[k2].push(msg);
+            });
+            window.state.chats = messageMap;
+
+            // Update UI elements synchronously
+            applyFilters();
+            renderSkillsChart();
+            renderConversationsTab();
+            renderRequests();
+            updateActiveChatsCount();
+            renderChatMessages();
+        }
+
+        // Core DB Initialization
+        async function initCentralDatabase() {
+            try {
+                // Integrated with your actual Firebase config credentials!
+                const firebaseConfig = {
+                    apiKey: "AIzaSyBEn0BWpj1-GJa8kXtI2tD4GzwKdC7KJQ4",
+                    authDomain: "studybuddy-college.firebaseapp.com",
+                    projectId: "studybuddy-college",
+                    storageBucket: "studybuddy-college.firebasestorage.app",
+                    messagingSenderId: "180489694777",
+                    appId: "1:180489694777:web:8faa787c312624d5ed67e8",
+                    measurementId: "G-J8VX734N86"
+                };
+
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authenticate before query operations
+                let creds;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    creds = await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    creds = await signInAnonymously(auth);
+                }
+                authUser = creds.user;
+                console.log("Central cloud channel established anonymously:", authUser.uid);
+
+                // Update real-time Live indicator status
+                document.getElementById('connectionBadge').className = "inline-flex items-center px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                document.getElementById('connectionBadgeIcon').className = "fa-solid fa-cloud mr-1.5";
+                document.getElementById('connectionBadgeText').textContent = "Cloud Live";
+
+                // Establish real-time sync pipelines
+                setupRealtimeSync();
+                checkAutoLogin();
+
+            } catch (err) {
+                console.warn("Central database restricted inside sandbox. Bypassing to Local Sandbox Mode.", err);
+                
+                // Switch system into bulletproof Sandbox mode
+                window.state.isOfflineMode = true;
+                document.getElementById('connectionBadge').className = "inline-flex items-center px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                document.getElementById('connectionBadgeIcon').className = "fa-solid fa-box mr-1.5";
+                document.getElementById('connectionBadgeText').textContent = "Sandbox Mode";
+
+                // Seed offline details and proceed with check login
+                updateLocalStateFromOffline();
+                checkAutoLogin();
+            }
+        }
+
+        // Real-Time Sync Subscriptions (Activated in Live mode)
+        function setupRealtimeSync() {
+            if (isOffline() || !authUser) return;
+
+            // 1. Subscribe to Academic Profiles
+            const profilesRef = collection(db, 'artifacts', appId, 'public', 'data', 'profiles');
+            onSnapshot(profilesRef, (snapshot) => {
+                if (isOffline()) return;
+                const fetched = [];
+                snapshot.forEach(doc => {
+                    fetched.push(doc.data());
+                });
+
+                window.state.profiles = fetched;
+
+                if (fetched.length === 0) {
+                    seedDefaultClassmates();
+                } else {
+                    applyFilters();
+                    renderSkillsChart();
+                    renderConversationsTab();
+                }
+            }, (error) => {
+                console.error("Profile synchronization pipeline error:", error);
+            });
+
+            // 2. Subscribe to Match Requests
+            const requestsRef = collection(db, 'artifacts', appId, 'public', 'data', 'requests');
+            onSnapshot(requestsRef, (snapshot) => {
+                if (isOffline()) return;
+                const sentList = [];
+                const receivedList = [];
+
+                if (window.state.myProfile) {
+                    const myRegNo = window.state.myProfile.regno;
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        data.id = doc.id;
+                        if (data.senderRegNo === myRegNo) {
+                            sentList.push(data);
+                        } else if (data.receiverRegNo === myRegNo) {
+                            receivedList.push(data);
+                        }
+                    });
+                }
+
+                window.state.requests.sent = sentList;
+                window.state.requests.received = receivedList;
+
+                renderRequests();
+                updateActiveChatsCount();
+                renderConversationsTab();
+            }, (error) => {
+                console.error("Requests synchronization pipeline error:", error);
+            });
+
+            // 3. Subscribe to Real-time Messenger
+            const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+            onSnapshot(messagesRef, (snapshot) => {
+                if (isOffline()) return;
+                const messageMap = {};
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const k1 = `${data.senderRegNo}_to_${data.receiverRegNo}`;
+                    const k2 = `${data.receiverRegNo}_to_${data.senderRegNo}`;
+
+                    if (!messageMap[k1]) messageMap[k1] = [];
+                    if (!messageMap[k2]) messageMap[k2] = [];
+                    messageMap[k1].push(data);
+                    messageMap[k2].push(data);
+                });
+
+                window.state.chats = messageMap;
+                renderChatMessages();
+            }, (error) => {
+                console.error("Messenger synchronization pipeline error:", error);
+            });
+        }
+
+        // Toggle the Attachment Popover Inside Chat
+        window.toggleAttachmentPopover = function(e) {
+            e.stopPropagation();
+            const popover = document.getElementById('attachmentPopover');
+            popover.classList.toggle('hidden');
+        };
+
+        // Close attachment popover when clicking anywhere else on page
+        window.addEventListener('click', (e) => {
+            const popover = document.getElementById('attachmentPopover');
+            if (popover && !popover.classList.contains('hidden')) {
+                const plusBtn = e.target.closest('button');
+                if (!plusBtn || !plusBtn.outerHTML.includes('fa-plus')) {
+                    popover.classList.add('hidden');
+                }
+            }
+        });
+
+        // Simulates Dispatching a Professional Hackathon File Attachment
+        window.handleMockAttachment = async function(type) {
+            if (!state.myProfile || !state.currentActiveChatPartner) return;
+            const myReg = state.myProfile.regno;
+            const theirReg = state.currentActiveChatPartner;
+
+            let fileName = '';
+            let textLabel = '';
+
+            if (type === 'photo') {
+                fileName = 'architecture_diagram_v3.png';
+                textLabel = 'Shared project Wireframe Schema Architecture';
+            } else if (type === 'camera') {
+                fileName = 'whiteboard_milestones.jpg';
+                textLabel = 'Snapped whiteboard brainstorm outlines from section meeting';
+            } else if (type === 'doc') {
+                fileName = 'project_task_division.docx';
+                textLabel = 'Shared draft deliverables document';
+            } else if (type === 'pdf') {
+                fileName = 'hackathon_eval_criteria.pdf';
+                textLabel = 'Uploaded formal evaluation parameters rules PDF';
+            }
+
+            try {
+                await saveMessageData({
+                    senderRegNo: myReg,
+                    receiverRegNo: theirReg,
+                    text: textLabel,
+                    attachmentType: type,
+                    attachmentName: fileName,
+                    timestamp: Date.now()
+                });
+
+                document.getElementById('attachmentPopover').classList.add('hidden');
+                showToast(`Mock attachment file sent: ${fileName}`);
+            } catch (err) {
+                console.error("Error sending mock attachment:", err);
+                showToast("Failed to dispatch files.", false);
+            }
+        };
+
+        async function seedDefaultClassmates() {
+            if (isOffline()) return;
+            try {
+                const batchPromises = defaultPeers.map(peer => {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', peer.regno);
+                    return setDoc(ref, peer);
+                });
+                await Promise.all(batchPromises);
+                console.log("Database seeded with sample classmates.");
+            } catch (err) {
+                console.error("Seeding classmates failed:", err);
+            }
+        }
+
+        // Check if user has persistent session
+        async function checkAutoLogin() {
+            const savedRegNo = localStorage.getItem('studybuddy_active_regno');
+            if (savedRegNo) {
+                try {
+                    const docSnap = await getProfileData(savedRegNo);
+                    if (docSnap.exists()) {
+                        window.state.myProfile = docSnap.data();
+                        window.state.isProfileCreated = true;
+                        showMainDashboard();
+                        showToast(`Logged back in as ${window.state.myProfile.name}`);
+                    } else {
+                        localStorage.removeItem('studybuddy_active_regno');
+                        showAuthWall();
+                    }
+                } catch (err) {
+                    console.error("Auto login error caught:", err);
+                    showAuthWall();
+                }
+            } else {
+                showAuthWall();
+            }
+        }
+
+        // Edit Profile Submission Handler
+        window.handleEditProfileSubmit = async function(e) {
+            e.preventDefault();
+            if (!window.state.myProfile) return;
+
+            const name = document.getElementById('editProfName').value.trim();
+            const dept = document.getElementById('editProfDept').value;
+            const year = document.getElementById('editProfYear').value;
+            const section = document.getElementById('editProfSection').value;
+            const laptopBrand = document.getElementById('editProfLaptopBrand').value.trim();
+
+            if (!name || !dept || !year || !section) {
+                showToast("Please complete all academic profile fields.", false);
+                return;
+            }
+
+            try {
+                const updatedPayload = {
+                    ...window.state.myProfile,
+                    name,
+                    dept,
+                    year,
+                    section,
+                    hasLaptop: window.state.editFormLaptopPossession,
+                    laptopBrand: window.state.editFormLaptopPossession ? laptopBrand : '',
+                    skills: window.state.tempEditSkills.length > 0 ? [...window.state.tempEditSkills] : ['General Developer']
+                };
+
+                await saveProfileData(window.state.myProfile.regno, updatedPayload);
+
+                // Update local session data state
+                window.state.myProfile = updatedPayload;
+
+                closeEditProfileModal();
+                showMainDashboard();
+                showToast("Your profile coordinates have been successfully updated!");
+            } catch (err) {
+                console.error("Profile edit submission failed:", err);
+                showToast("Error updating profile coordinates.", false);
+            }
+        };
+
+        // Sign Up submission handler
+        window.handleAuthProfileSubmit = async function(e) {
+            e.preventDefault();
+            const password = document.getElementById('authProfPassword').value;
+            const confirmPass = document.getElementById('authProfPasswordConfirm').value;
+            const name = document.getElementById('authProfName').value.trim();
+            const regno = document.getElementById('authProfRegNo').value.trim();
+            const dept = document.getElementById('authProfDept').value;
+            const year = document.getElementById('authProfYear').value;
+            const section = document.getElementById('authProfSection').value;
+            const laptopBrand = document.getElementById('authProfLaptopBrand').value.trim();
+            const isActive = document.getElementById('authProfIsActiveCheckbox').checked;
+
+            if (password.length < 6) {
+                showToast("Choose a password with at least 6 characters.", false);
+                return;
+            }
+
+            if (password !== confirmPass) {
+                showToast("Passwords do not match.", false);
+                return;
+            }
+
+            if (!name || !regno || !dept || !year || !section) {
+                showToast("Please enter all required academic fields.", false);
+                return;
+            }
+
+            try {
+                // Ensure the registration number isn't taken
+                const docSnap = await getProfileData(regno);
+
+                if (docSnap.exists()) {
+                    showToast("Registration number already registered! Switch to login.", false);
+                    return;
+                }
+
+                // Register student profile
+                const payload = {
+                    id: `std_${Date.now()}`,
+                    regno,
+                    password, 
+                    name,
+                    dept,
+                    year,
+                    section,
+                    hasLaptop: formLaptopPossession,
+                    laptopBrand: formLaptopPossession ? laptopBrand : '',
+                    skills: window.state.tempAuthSkills.length > 0 ? [...window.state.tempAuthSkills] : ['General Developer'],
+                    isActive,
+                    uid: authUser ? authUser.uid : 'offline'
+                };
+
+                await saveProfileData(regno, payload);
+
+                // Setup state session
+                window.state.myProfile = payload;
+                window.state.isProfileCreated = true;
+                localStorage.setItem('studybuddy_active_regno', regno);
+
+                showMainDashboard();
+                showToast("Profile created! Welcome to StudyBuddy.");
+
+            } catch (err) {
+                console.error("Account registration failed:", err);
+                showToast("Error creating your account. Try again.", false);
+            }
+        };
+
+        // Login submission handler
+        window.handleAuthLoginSubmit = async function(e) {
+            e.preventDefault();
+            const regno = document.getElementById('loginRegNo').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!regno || !password) {
+                showToast("Enter both registration number and password.", false);
+                return;
+            }
+
+            try {
+                const docSnap = await getProfileData(regno);
+
+                if (!docSnap.exists()) {
+                    showToast("No academic profile found with this Registration Number.", false);
+                    return;
+                }
+
+                const data = docSnap.data();
+                if (data.password !== password) {
+                    showToast("Incorrect password. Please verify your credentials.", false);
+                    return;
+                }
+
+                // Successful log in
+                window.state.myProfile = data;
+                window.state.isProfileCreated = true;
+                localStorage.setItem('studybuddy_active_regno', regno);
+
+                showMainDashboard();
+                showToast(`Welcome back, ${data.name}!`);
+
+            } catch (err) {
+                console.error("Login authorization error:", err);
+                showToast("Connection to authentication pipeline failed.", false);
+            }
+        };
+
+        // Terminate user session
+        window.handleLogout = function() {
+            localStorage.removeItem('studybuddy_active_regno');
+            window.state.myProfile = null;
+            window.state.isProfileCreated = false;
+            
+            // Clear inputs
+            document.getElementById('loginRegNo').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('authProfPassword').value = '';
+            document.getElementById('authProfPasswordConfirm').value = '';
+            document.getElementById('authProfName').value = '';
+            document.getElementById('authProfRegNo').value = '';
+            document.getElementById('authProfDept').value = '';
+            document.getElementById('authProfYear').value = '';
+            document.getElementById('authProfSection').value = '';
+            document.getElementById('authProfLaptopBrand').value = '';
+            window.state.tempAuthSkills = [];
+            
+            showAuthWall();
+            document.getElementById('profileDropdown').classList.add('hidden');
+            showToast("Logged out successfully.", true);
+        };
+
+        // Set status state dynamically
+        window.toggleActiveStatus = async function() {
+            if (!window.state.isProfileCreated || !window.state.myProfile) return;
+
+            const nextActive = !window.state.myProfile.isActive;
+            window.state.myProfile.isActive = nextActive;
+
+            updateActiveStatusUI(nextActive);
+
+            try {
+                const updatedPayload = {
+                    ...window.state.myProfile,
+                    isActive: nextActive
+                };
+                await saveProfileData(window.state.myProfile.regno, updatedPayload);
+
+                if (nextActive) {
+                    showToast("Your profile is now live in the active directory.");
+                } else {
+                    showToast("Your profile is now hidden from other students.", false);
+                }
+            } catch (err) {
+                console.error("Cloud status toggle failed:", err);
+            }
+        };
+
+        // Dispatches collaboration invite
+        window.sendCollaborationRequest = async function() {
+            const student = window.state.profiles.find(p => p.id === window.state.selectedModalId);
+            if (!student || !window.state.myProfile) return;
+
+            // Check if already sent
+            const alreadySent = window.state.requests.sent.some(r => r.receiverRegNo === student.regno);
+            if (alreadySent) {
+                showToast("Match request is already pending!", false);
+                closeDetailsModal();
+                return;
+            }
+
+            try {
+                await saveRequestData({
+                    senderRegNo: window.state.myProfile.regno,
+                    senderName: window.state.myProfile.name,
+                    senderDept: window.state.myProfile.dept,
+                    senderYear: window.state.myProfile.year,
+                    senderSection: window.state.myProfile.section,
+                    senderSkills: window.state.myProfile.skills,
+                    receiverRegNo: student.regno,
+                    receiverName: student.name,
+                    receiverDept: student.dept,
+                    receiverYear: student.year,
+                    receiverSection: student.section,
+                    receiverSkills: student.skills,
+                    status: 'pending'
+                });
+
+                closeDetailsModal();
+                showToast(`Request sent to ${student.name}!`);
+            } catch (err) {
+                console.error("Sending request failed:", err);
+                showToast("Failed to dispatch partner connection.", false);
+            }
+        };
+
+        // Approval callback
+        window.acceptRequest = async function(reqId) {
+            try {
+                await updateRequestStatus(reqId, 'accepted');
+                showToast("Match accepted! Messenger unlocked.");
+            } catch (err) {
+                console.error("Accepting request error:", err);
+            }
+        };
+
+        // Decline callback
+        window.declineRequest = async function(reqId) {
+            try {
+                await updateRequestStatus(reqId, 'declined');
+                showToast("Match declined.", false);
+            } catch (err) {
+                console.error("Declining request error:", err);
+            }
+        };
+
+        // Sends message in 1-to-1 panel
+        window.handleSendChatMessage = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const txt = input.value.trim();
+            if (!txt || !window.state.myProfile || !window.state.currentActiveChatPartner) return;
+
+            const myReg = window.state.myProfile.regno;
+            const theirReg = window.state.currentActiveChatPartner;
+
+            try {
+                await saveMessageData({
+                    senderRegNo: myReg,
+                    receiverRegNo: theirReg,
+                    text: txt,
+                    timestamp: Date.now()
+                });
+
+                input.value = '';
+                
+            } catch (err) {
+                console.error("Error dispatching chat message:", err);
+                showToast("Message delivery failed.", false);
+            }
+        };
+
+        // Launch initialization on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initCentralDatabase();
+        });
+    </script>
+
+    <!-- Javascript Client Presentation Logic -->
+    <script>
+        // Tab switching within Auth Interface
+        function switchAuthTab(tab) {
+            const loginBtn = document.getElementById('authTabLoginBtn');
+            const signupBtn = document.getElementById('authTabSignupBtn');
+            const panelLogin = document.getElementById('panelLogin');
+            const panelSignup = document.getElementById('panelSignup');
+
+            const inactiveStyle = "flex-1 py-2.5 text-sm font-medium text-slate-400 hover:text-slate-200 transition-all";
+            const activeStyle = "flex-1 py-2.5 text-sm font-bold text-indigo-400 bg-slate-900/80 rounded-xl border border-slate-800 transition-all";
+
+            loginBtn.className = inactiveStyle;
+            signupBtn.className = inactiveStyle;
+
+            if (tab === 'login') {
+                loginBtn.className = activeStyle;
+                panelLogin.classList.remove('hidden');
+                panelSignup.classList.add('hidden');
+                state.activeAuthTab = 'login';
+            } else {
+                signupBtn.className = activeStyle;
+                panelLogin.classList.add('hidden');
+                panelSignup.classList.remove('hidden');
+                state.activeAuthTab = 'signup';
+            }
+        }
+
+        function showAuthWall() {
+            document.getElementById('authWallContainer').classList.remove('hidden');
+            document.getElementById('appDashboardContainer').classList.add('hidden');
+            document.getElementById('headerProfileArea').classList.add('hidden');
+            state.isProfileCreated = false;
+        }
+
+        function showMainDashboard() {
+            document.getElementById('authWallContainer').classList.add('hidden');
+            document.getElementById('appDashboardContainer').classList.remove('hidden');
+            document.getElementById('headerProfileArea').classList.remove('hidden');
+            
+            // Set Avatar Initials in Header
+            const initials = state.myProfile.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+            document.getElementById('headerAvatarBtn').textContent = initials;
+            
+            // Set up profile dropdown parameters
+            document.getElementById('dropdownName').textContent = state.myProfile.name;
+            document.getElementById('dropdownDept').textContent = `${state.myProfile.dept} • Section ${state.myProfile.section}`;
+            
+            // Populate Sidebar Registered Details Summary
+            document.getElementById('mySidebarRegNo').textContent = state.myProfile.regno;
+            document.getElementById('mySidebarYearSec').textContent = `${state.myProfile.year} (Section ${state.myProfile.section})`;
+            document.getElementById('mySidebarLaptop').textContent = state.myProfile.hasLaptop 
+                ? `Yes (${state.myProfile.laptopBrand || 'Unspecified'})` 
+                : 'No';
+
+            // Populate Sidebar skills
+            const mySkillsContainer = document.getElementById('mySidebarSkills');
+            mySkillsContainer.innerHTML = '';
+            (state.myProfile.skills || []).forEach(skill => {
+                const badge = document.createElement('span');
+                badge.className = "px-2 py-0.5 rounded text-[10px] bg-slate-950 text-indigo-300 border border-slate-800/80 font-semibold";
+                badge.textContent = skill;
+                mySkillsContainer.appendChild(badge);
+            });
+
+            // Render directory database updates
+            updateActiveStatusUI(state.myProfile.isActive);
+            applyFilters();
+        }
+
+        // Modal triggers for editing profile
+        function openEditProfileModal() {
+            if (!state.myProfile) return;
+
+            // Fill details into edit fields
+            document.getElementById('editProfName').value = state.myProfile.name;
+            document.getElementById('editProfDept').value = state.myProfile.dept;
+            document.getElementById('editProfYear').value = state.myProfile.year;
+            document.getElementById('editProfSection').value = state.myProfile.section;
+            document.getElementById('editProfLaptopBrand').value = state.myProfile.laptopBrand || '';
+
+            // Setup temporary edit skills state
+            state.tempEditSkills = [...(state.myProfile.skills || [])];
+            renderEditSkillChips();
+
+            // Set up Laptop state
+            state.editFormLaptopPossession = state.myProfile.hasLaptop;
+            const btn = document.getElementById('editLaptopToggleBtn');
+            const thumb = document.getElementById('editLaptopToggleThumb');
+            const brandContainer = document.getElementById('editLaptopBrandSection');
+
+            if (state.editFormLaptopPossession) {
+                btn.classList.add('bg-indigo-600');
+                btn.classList.remove('bg-slate-700');
+                thumb.classList.add('translate-x-5');
+                brandContainer.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-slate-700');
+                btn.classList.remove('bg-indigo-600');
+                thumb.classList.remove('translate-x-5');
+                brandContainer.classList.add('hidden');
+            }
+
+            // Reveal modal
+            const container = document.getElementById('editProfileModal');
+            const card = document.getElementById('editModalCard');
+            container.classList.remove('hidden');
+            setTimeout(() => {
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeEditProfileModal() {
+            const container = document.getElementById('editProfileModal');
+            const card = document.getElementById('editModalCard');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                container.classList.add('hidden');
+            }, 100);
+        }
+
+        function toggleEditLaptopForm() {
+            state.editFormLaptopPossession = !state.editFormLaptopPossession;
+            const btn = document.getElementById('editLaptopToggleBtn');
+            const thumb = document.getElementById('editLaptopToggleThumb');
+            const container = document.getElementById('editLaptopBrandSection');
+
+            if (state.editFormLaptopPossession) {
+                btn.classList.add('bg-indigo-600');
+                btn.classList.remove('bg-slate-700');
+                thumb.classList.add('translate-x-5');
+                container.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-slate-700');
+                btn.classList.remove('bg-indigo-600');
+                thumb.classList.remove('translate-x-5');
+                container.classList.add('hidden');
+                document.getElementById('editProfLaptopBrand').value = '';
+            }
+        }
+
+        function addEditSkillFromInput() {
+            const input = document.getElementById('editSkillInput');
+            const val = input.value.trim();
+            if (val && !state.tempEditSkills.includes(val)) {
+                state.tempEditSkills.push(val);
+                renderEditSkillChips();
+            }
+            input.value = '';
+        }
+
+        function removeEditSkillTag(skill) {
+            state.tempEditSkills = state.tempEditSkills.filter(s => s !== skill);
+            renderEditSkillChips();
+        }
+
+        function renderEditSkillChips() {
+            const container = document.getElementById('editSelectedSkillsContainer');
+            container.innerHTML = '';
+            if (state.tempEditSkills.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-500 italic">No skills registered yet</span>`;
+                return;
+            }
+
+            state.tempEditSkills.forEach(skill => {
+                const tag = document.createElement('div');
+                tag.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20";
+                tag.innerHTML = `
+                    <span>${skill}</span>
+                    <button type="button" onclick="removeEditSkillTag('${skill}')" class="text-indigo-400 hover:text-white font-bold transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                container.appendChild(tag);
+            });
+        }
+
+        function toggleProfileDropdown() {
+            const dropdown = document.getElementById('profileDropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        // Close dropdown when clicking outside
+        window.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('profileDropdown');
+            const avatarBtn = document.getElementById('headerAvatarBtn');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                if (!dropdown.contains(e.target) && e.target !== avatarBtn) {
+                    dropdown.classList.add('hidden');
+                }
+            }
+        });
+
+        // Toggle Laptop Switch inside Auth Setup Wall
+        let formLaptopPossession = false;
+        function toggleAuthLaptopForm() {
+            formLaptopPossession = !formLaptopPossession;
+            const btn = document.getElementById('authLaptopToggleBtn');
+            const thumb = document.getElementById('authLaptopToggleThumb');
+            const container = document.getElementById('authLaptopBrandSection');
+
+            if (formLaptopPossession) {
+                btn.classList.add('bg-indigo-600');
+                btn.classList.remove('bg-slate-700');
+                thumb.classList.add('translate-x-5');
+                container.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-slate-700');
+                btn.classList.remove('bg-indigo-600');
+                thumb.classList.remove('translate-x-5');
+                container.classList.add('hidden');
+                document.getElementById('authProfLaptopBrand').value = '';
+            }
+        }
+
+        function addAuthSkillFromInput() {
+            const input = document.getElementById('authSkillInput');
+            const val = input.value.trim();
+            if (val && !state.tempAuthSkills.includes(val)) {
+                state.tempAuthSkills.push(val);
+                renderAuthSkillChips();
+            }
+            input.value = '';
+        }
+
+        function removeAuthSkillTag(skill) {
+            state.tempAuthSkills = state.tempAuthSkills.filter(s => s !== skill);
+            renderAuthSkillChips();
+        }
+
+        function renderAuthSkillChips() {
+            const container = document.getElementById('authSelectedSkillsContainer');
+            container.innerHTML = '';
+            if (state.tempAuthSkills.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-500 italic">No skills registered yet</span>`;
+                return;
+            }
+
+            state.tempAuthSkills.forEach(skill => {
+                const tag = document.createElement('div');
+                tag.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20";
+                tag.innerHTML = `
+                    <span>${skill}</span>
+                    <button type="button" onclick="removeAuthSkillTag('${skill}')" class="text-indigo-400 hover:text-white font-bold transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                container.appendChild(tag);
+            });
+        }
+
+        function switchTab(tabId) {
+            state.currentTab = tabId;
+            const findTabBtn = document.getElementById('tabFindBtn');
+            const requestsTabBtn = document.getElementById('tabRequestsBtn');
+            const messagesTabBtn = document.getElementById('tabMessagesBtn');
+            
+            const viewFind = document.getElementById('viewFindPartners');
+            const viewRequests = document.getElementById('viewRequests');
+            const viewMessages = document.getElementById('viewMessages');
+
+            const inactiveStyle = "w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800/60 hover:text-white";
+            const activeStyle = "w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/10";
+
+            findTabBtn.className = inactiveStyle;
+            requestsTabBtn.className = inactiveStyle;
+            messagesTabBtn.className = inactiveStyle;
+
+            viewFind.classList.add('hidden');
+            viewRequests.classList.add('hidden');
+            viewMessages.classList.add('hidden');
+
+            if (tabId === 'find') {
+                findTabBtn.className = activeStyle;
+                viewFind.classList.remove('hidden');
+            } else if (tabId === 'requests') {
+                requestsTabBtn.className = activeStyle;
+                viewRequests.classList.remove('hidden');
+                renderRequests();
+            } else if (tabId === 'messages') {
+                messagesTabBtn.className = activeStyle;
+                viewMessages.classList.remove('hidden');
+                renderConversationsTab();
+            }
+        }
+
+        function updateActiveChatsCount() {
+            const acceptedSentCount = state.requests.sent.filter(r => r.status === 'accepted').length;
+            const acceptedReceivedCount = state.requests.received.filter(r => r.status === 'accepted').length;
+            const totalActiveChats = acceptedSentCount + acceptedReceivedCount;
+
+            const badge = document.getElementById('activeChatsCountBadge');
+            badge.textContent = totalActiveChats;
+            
+            if (totalActiveChats > 0) {
+                badge.className = "bg-indigo-500/20 text-indigo-400 text-xs px-2 py-0.5 rounded-md font-semibold border border-indigo-500/20";
+            } else {
+                badge.className = "bg-slate-800 text-slate-500 text-xs px-2 py-0.5 rounded-md font-semibold border border-slate-700";
+            }
+        }
+
+        // Render Approved Mutual Friends with Name/Dept search capabilities
+        function renderConversationsTab() {
+            const container = document.getElementById('conversationsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const query = document.getElementById('msgSearchInput')?.value.trim().toLowerCase() || '';
+
+            // Gather all accepted matches (mutual friends)
+            const acceptedReceived = state.requests.received.filter(r => r.status === 'accepted').map(r => ({
+                id: r.senderRegNo,
+                name: r.senderName,
+                dept: r.senderDept,
+                year: r.senderYear,
+                section: r.senderSection,
+                skills: r.senderSkills || []
+            }));
+
+            const acceptedSent = state.requests.sent.filter(r => r.status === 'accepted').map(r => ({
+                id: r.receiverRegNo,
+                name: r.receiverName,
+                dept: r.receiverDept,
+                year: r.receiverYear,
+                section: r.receiverSection,
+                skills: r.receiverSkills || []
+            }));
+
+            let allPartners = [...acceptedReceived, ...acceptedSent];
+
+            // Filter lists based on Messages Tab search input
+            if (query) {
+                allPartners = allPartners.filter(partner => 
+                    partner.name.toLowerCase().includes(query) || 
+                    partner.dept.toLowerCase().includes(query)
+                );
+            }
+
+            if (allPartners.length === 0) {
+                const helperMsg = query 
+                    ? `No matched teammates match your search criteria "${query}".`
+                    : "Send collaboration requests or accept received invites to unlock direct one-to-one message panels.";
+                
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-500 text-sm">
+                        <div class="inline-flex p-4 bg-slate-950 rounded-full border border-slate-800 text-slate-600 text-3xl mb-3">
+                            <i class="fa-solid fa-comments-slash"></i>
+                        </div>
+                        <h3 class="font-semibold text-slate-300">No Teammates Found</h3>
+                        <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">${helperMsg}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            allPartners.forEach(partner => {
+                const initials = partner.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                let skillsHTML = partner.skills.slice(0, 3).map(s => `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-950 text-slate-400 border border-slate-800">${s}</span>`).join(' ');
+
+                const div = document.createElement('div');
+                div.className = "bg-slate-950 border border-slate-800/80 rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-400 flex items-center justify-center font-bold text-sm border border-indigo-500/20">
+                            ${initials}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-200 text-sm">${partner.name}</h4>
+                            <p class="text-xs text-slate-400 mb-1.5">${partner.dept} (Sec ${partner.section}) • ${partner.year}</p>
+                            <div class="flex flex-wrap gap-1">${skillsHTML}</div>
+                        </div>
+                    </div>
+                    <div class="flex sm:flex-col justify-end">
+                        <button onclick="openChatWindow('${partner.id}', '${partner.name}')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/10">
+                            <i class="fa-solid fa-comments"></i> Open Chat
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Display Notification Toast Messages
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toastMessage');
+            const text = document.getElementById('toastText');
+            const icon = document.getElementById('toastIcon');
+
+            text.textContent = message;
+            if (isSuccess) {
+                icon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+            } else {
+                icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>`;
+            }
+
+            toast.classList.remove('translate-y-12', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-12', 'opacity-0');
+            }, 3500);
+        }
+
+        function updateActiveStatusUI(isActive) {
+            const btn = document.getElementById('dropdownStatusBtn');
+            const thumb = document.getElementById('dropdownStatusThumb');
+
+            if (isActive) {
+                btn.className = "relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-emerald-500";
+                thumb.className = "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition duration-200 ease-in-out translate-x-5";
+            } else {
+                btn.className = "relative inline-flex h-5 w-10 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-slate-700";
+                thumb.className = "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition duration-200 ease-in-out translate-x-0";
+            }
+        }
+
+        function toggleLaptopFilter() {
+            state.filters.hasLaptop = !state.filters.hasLaptop;
+            const indicator = document.getElementById('laptopFilterIndicator');
+            const btn = document.getElementById('filterLaptopBtn');
+
+            if (state.filters.hasLaptop) {
+                indicator.className = "w-2 h-2 rounded-full bg-indigo-500 shadow shadow-indigo-500/50";
+                btn.className = "px-4 py-2.5 bg-indigo-950/20 border border-indigo-500/50 hover:border-indigo-500 rounded-xl text-sm font-medium text-indigo-300 flex items-center justify-center gap-2 transition-colors";
+            } else {
+                indicator.className = "w-2 h-2 rounded-full bg-slate-600";
+                btn.className = "px-4 py-2.5 bg-slate-950 border border-slate-800 hover:border-indigo-500/50 rounded-xl text-sm font-medium text-slate-300 flex items-center justify-center gap-2 transition-colors";
+            }
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const dept = document.getElementById('filterDept').value;
+            const year = document.getElementById('filterYear').value;
+            const section = document.getElementById('filterSection').value;
+
+            const visibleList = state.profiles.filter(profile => {
+                // Prevent showing your own card in the search pool
+                if (state.myProfile && profile.regno === state.myProfile.regno) return false;
+                if (!profile.isActive) return false;
+                if (dept && profile.dept !== dept) return false;
+                if (year && profile.year !== year) return false;
+                if (section && profile.section !== section) return false;
+                if (state.filters.hasLaptop && !profile.hasLaptop) return false;
+
+                if (search) {
+                    const matchesName = profile.name.toLowerCase().includes(search);
+                    const matchesReg = profile.regno.includes(search);
+                    const matchesSkills = (profile.skills || []).some(skill => skill.toLowerCase().includes(search));
+                    if (!matchesName && !matchesReg && !matchesSkills) return false;
+                }
+                return true;
+            });
+
+            const totalActive = state.profiles.filter(p => p.isActive).length;
+            const badge = document.getElementById('activeCountBadge');
+            if (badge) badge.textContent = `${totalActive} Active`;
+
+            renderDirectory(visibleList);
+        }
+
+        function renderDirectory(list) {
+            const grid = document.getElementById('directoryGrid');
+            const emptyState = document.getElementById('emptyDirectoryState');
+            if (!grid || !emptyState) return;
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = '';
+
+            list.forEach(student => {
+                const card = document.createElement('div');
+                card.className = `bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 shadow-lg transition-all flex flex-col justify-between gap-4`;
+                
+                const initials = student.name.split(' ').map(n => n[0]).join('').substring(0,2);
+
+                let skillsHTML = '';
+                (student.skills || []).slice(0, 4).forEach(skill => {
+                    skillsHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-800">${skill}</span>`;
+                });
+                if ((student.skills || []).length > 4) {
+                    skillsHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-950 text-indigo-400 border border-indigo-900/40">+${student.skills.length - 4} more</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-slate-950 text-slate-400 border border-slate-800 flex items-center justify-center font-bold text-sm">
+                                    ${initials}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-200 text-sm flex items-center gap-2">
+                                        ${student.name}
+                                    </h4>
+                                    <span class="text-xs text-slate-400 font-medium">${student.dept} • ${student.year} • Section ${student.section}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="text-slate-400 text-sm hover:text-slate-200 cursor-help" title="${student.hasLaptop ? 'Possesses Laptop: ' + student.laptopBrand : 'No Laptop'}">
+                                <i class="fa-solid fa-laptop ${student.hasLaptop ? 'text-indigo-400' : 'text-slate-700'}"></i>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider block">Core Skills</span>
+                            <div class="flex flex-wrap gap-1">
+                                ${skillsHTML}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800/60">
+                        <button onclick="openDetailsModal('${student.id}')" class="w-full py-2 bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold border border-slate-800 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-circle-info"></i> View Connection Rules
+                        </button>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Stats graph render on sidebar
+        function renderSkillsChart() {
+            const counts = {};
+            state.profiles.forEach(p => {
+                if (p.isActive) {
+                    (p.skills || []).forEach(skill => {
+                        counts[skill] = (counts[skill] || 0) + 1;
+                    });
+                }
+            });
+
+            const sortedSkills = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+            const container = document.getElementById('skillsChart');
+            if (!container) return;
+            
+            if (sortedSkills.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 italic">No skill trends available.</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            sortedSkills.forEach(([skill, count]) => {
+                const pct = Math.min((count / state.profiles.filter(p => p.isActive).length) * 100, 100);
+                const bar = document.createElement('div');
+                bar.className = "space-y-1";
+                bar.innerHTML = `
+                    <div class="flex justify-between text-[11px] font-semibold">
+                        <span class="text-slate-300">${skill}</span>
+                        <span class="text-indigo-400">${count} Peer${count > 1 ? 's' : ''}</span>
+                    </div>
+                    <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                        <div class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(bar);
+            });
+        }
+
+        function renderRequests() {
+            const sentContainer = document.getElementById('sentRequestsList');
+            const receivedContainer = document.getElementById('receivedRequestsList');
+            const badge = document.getElementById('requestsCountBadge');
+            if (!sentContainer || !receivedContainer) return;
+
+            const pendingCount = state.requests.received.filter(r => r.status === 'pending').length;
+            if (badge) {
+                if (pendingCount > 0) {
+                    badge.textContent = `${pendingCount} New`;
+                    badge.className = "bg-amber-500/20 text-amber-400 text-xs px-2 py-0.5 rounded-md font-semibold border border-amber-500/20 animate-pulse";
+                } else {
+                    badge.textContent = "0 New";
+                    badge.className = "bg-slate-800 text-slate-500 text-xs px-2 py-0.5 rounded-md font-semibold border border-slate-700";
+                }
+            }
+
+            // Render Received Requests
+            if (state.requests.received.length === 0) {
+                receivedContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 text-sm">
+                        <i class="fa-solid fa-inbox text-2xl mb-2 block"></i>
+                        No incoming match requests.
+                    </div>
+                `;
+            } else {
+                receivedContainer.innerHTML = '';
+                state.requests.received.forEach(req => {
+                    const initials = req.senderName.split(' ').map(n => n[0]).join('').substring(0, 2);
+                    let skillsHTML = (req.senderSkills || []).map(s => `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-950 text-slate-400 border border-slate-800">${s}</span>`).join(' ');
+                    
+                    let actionArea = '';
+                    if (req.status === 'pending') {
+                        actionArea = `
+                            <div class="flex gap-2 mt-4 pt-3 border-t border-slate-800/60">
+                                <button onclick="declineRequest('${req.id}')" class="flex-1 py-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 rounded-xl text-xs font-semibold transition-all">Decline</button>
+                                <button onclick="acceptRequest('${req.id}')" class="flex-1 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-600/10">Accept</button>
+                            </div>
+                        `;
+                    } else if (req.status === 'accepted') {
+                        actionArea = `
+                            <div class="mt-4 pt-3 border-t border-slate-800/60 flex flex-col gap-2">
+                                <div class="text-xs bg-emerald-500/5 border border-emerald-500/10 p-2.5 rounded-xl flex items-center justify-between">
+                                    <span class="text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> Match Accepted</span>
+                                    <span class="text-[10px] text-slate-400">Sec ${req.senderSection} Partner</span>
+                                </div>
+                                <button onclick="openChatWindow('${req.senderRegNo}', '${req.senderName}')" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-comments"></i> Message Peer (1-to-1)
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        actionArea = `
+                            <div class="mt-4 pt-3 border-t border-slate-800/60 text-xs text-rose-500 text-center italic font-semibold">
+                                Request Declined
+                            </div>
+                        `;
+                    }
+
+                    const div = document.createElement('div');
+                    div.className = "bg-slate-950 border border-slate-800/80 rounded-2xl p-4 shadow-md";
+                    div.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-slate-900 text-slate-300 flex items-center justify-center font-bold text-xs border border-slate-800">
+                                    ${initials}
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-slate-200 text-sm">${req.senderName}</h5>
+                                    <span class="text-xs text-slate-400">${req.senderDept} • ${req.senderYear}</span>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">Received</span>
+                        </div>
+                        <div class="mt-3 space-y-1">
+                            <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider block">Skills</span>
+                            <div class="flex flex-wrap gap-1">${skillsHTML}</div>
+                        </div>
+                        ${actionArea}
+                    `;
+                    receivedContainer.appendChild(div);
+                });
+            }
+
+            // Render Sent Requests
+            if (state.requests.sent.length === 0) {
+                sentContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 text-sm">
+                        <i class="fa-solid fa-paper-plane text-2xl mb-2 block"></i>
+                        No matching invites sent.
+                    </div>
+                `;
+            } else {
+                sentContainer.innerHTML = '';
+                state.requests.sent.forEach(req => {
+                    const initials = req.receiverName.split(' ').map(n => n[0]).join('').substring(0, 2);
+                    let statusBadge = '';
+                    let actionArea = '';
+
+                    if (req.status === 'pending') {
+                        statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20 animate-pulse">Pending</span>`;
+                    } else if (req.status === 'accepted') {
+                        statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Accepted</span>`;
+                        actionArea = `
+                            <div class="mt-3 space-y-2">
+                                <div class="p-2 bg-indigo-950/20 border border-indigo-500/20 rounded-xl text-[11px] text-indigo-300">
+                                    <p class="font-bold"><i class="fa-solid fa-unlock mr-1 text-indigo-400"></i> Match Unlocked!</p>
+                                </div>
+                                <button onclick="openChatWindow('${req.receiverRegNo}', '${req.receiverName}')" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-comments"></i> Message Peer (1-to-1)
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20">Declined</span>`;
+                    }
+
+                    const div = document.createElement('div');
+                    div.className = "bg-slate-950 border border-slate-800/80 rounded-2xl p-4 shadow-md flex flex-col justify-between";
+                    div.innerHTML = `
+                        <div>
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-slate-300 flex items-center justify-center font-bold text-xs border border-slate-800">
+                                        ${initials}
+                                    </div>
+                                    <div>
+                                        <h5 class="font-bold text-slate-200 text-sm">${req.receiverName}</h5>
+                                        <span class="text-xs text-slate-400">${req.receiverDept} • ${req.receiverYear}</span>
+                                    </div>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            ${actionArea}
+                        </div>
+                    `;
+                    sentContainer.appendChild(div);
+                });
+            }
+        }
+
+        // Chat Window Controls
+        function openChatWindow(partnerRegNo, partnerName) {
+            state.currentActiveChatPartner = partnerRegNo;
+            document.getElementById('chatPartnerName').textContent = partnerName;
+            
+            const initials = partnerName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('chatAvatar').textContent = initials;
+
+            // Make chat sliding window appear
+            const chatWin = document.getElementById('chatSlidingWindow');
+            chatWin.classList.remove('translate-x-full');
+
+            renderChatMessages();
+        }
+
+        function closeChatWindow() {
+            const chatWin = document.getElementById('chatSlidingWindow');
+            chatWin.classList.add('translate-x-full');
+            state.currentActiveChatPartner = null;
+        }
+
+        // Render 1-to-1 secure threads with formatted file bubbles
+        function renderChatMessages() {
+            const container = document.getElementById('chatMessagesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const activePartnerRegNo = state.currentActiveChatPartner;
+            if (!activePartnerRegNo || !state.myProfile) return;
+
+            const myReg = state.myProfile.regno;
+
+            // Gather standard and inverted conversations
+            const key1 = `${myReg}_to_${activePartnerRegNo}`;
+            const key2 = `${activePartnerRegNo}_to_${myReg}`;
+
+            const list1 = state.chats[key1] || [];
+            const list2 = state.chats[key2] || [];
+
+            // Combine and sort by timestamp chronological order
+            const merged = [...list1, ...list2].sort((a, b) => a.timestamp - b.timestamp);
+
+            if (merged.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center my-3">
+                        <span class="inline-block px-3 py-1 rounded bg-slate-950 border border-slate-800 text-[10px] text-slate-500 font-semibold uppercase">
+                            No messages yet. Send a message or file to start coordinating!
+                        </span>
+                    </div>
+                `;
+                return;
+            }
+
+            merged.forEach(msg => {
+                const bubble = document.createElement('div');
+                const isMe = msg.senderRegNo === myReg;
+                const dateStr = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                let innerHTML = '';
+                if (msg.attachmentType) {
+                    // Render attachment file format template
+                    let specialRender = '';
+
+                    if (msg.attachmentType === 'photo' || msg.attachmentType === 'camera') {
+                        const previewText = msg.attachmentType === 'photo' ? 'Project Wireframe Schema' : 'Whiteboard Meeting Notes';
+                        specialRender = `
+                            <div class="mt-2.5 w-full aspect-video rounded-xl bg-gradient-to-br from-slate-900 to-indigo-950/60 border border-slate-800 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+                                <div class="absolute inset-0 bg-indigo-500/5 mix-blend-overlay"></div>
+                                <i class="fa-solid fa-image text-3xl text-indigo-400 mb-2"></i>
+                                <span class="text-[10px] text-slate-300 font-bold">${previewText}</span>
+                                <span class="text-[8px] text-slate-500 mt-1 font-mono">${msg.attachmentName}</span>
+                            </div>
+                        `;
+                    } else if (msg.attachmentType === 'doc') {
+                        specialRender = `
+                            <div class="mt-2.5 flex items-center gap-3 bg-slate-950 border border-slate-800/80 p-3 rounded-xl hover:bg-slate-850 transition-all cursor-pointer">
+                                <div class="p-2.5 bg-blue-500/15 text-blue-400 rounded-lg text-lg">
+                                    <i class="fa-solid fa-file-word"></i>
+                                </div>
+                                <div class="text-left flex-1 min-w-0">
+                                    <p class="text-xs font-semibold text-slate-200 truncate">${msg.attachmentName}</p>
+                                    <p class="text-[9px] text-slate-400">Word Document • 4.2 MB</p>
+                                </div>
+                                <i class="fa-solid fa-cloud-arrow-down text-slate-400 hover:text-white transition-colors"></i>
+                            </div>
+                        `;
+                    } else if (msg.attachmentType === 'pdf') {
+                        specialRender = `
+                            <div class="mt-2.5 flex items-center gap-3 bg-slate-950 border border-slate-800/80 p-3 rounded-xl hover:bg-slate-850 transition-all cursor-pointer">
+                                <div class="p-2.5 bg-rose-500/15 text-rose-400 rounded-lg text-lg">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                </div>
+                                <div class="text-left flex-1 min-w-0">
+                                    <p class="text-xs font-semibold text-slate-200 truncate">${msg.attachmentName}</p>
+                                    <p class="text-[9px] text-slate-400">PDF Document • 1.8 MB</p>
+                                </div>
+                                <i class="fa-solid fa-cloud-arrow-down text-slate-400 hover:text-white transition-colors"></i>
+                            </div>
+                        `;
+                    }
+
+                    if (isMe) {
+                        bubble.className = "flex flex-col items-end gap-1";
+                        innerHTML = `
+                            <div class="max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-tr-none p-3.5 text-xs leading-relaxed font-medium shadow-md">
+                                <div class="flex items-center gap-2 pb-1.5 border-b border-white/10 mb-1">
+                                    <i class="fa-solid fa-paperclip text-indigo-200 text-xs"></i>
+                                    <span class="text-[10px] text-indigo-200 font-bold uppercase tracking-wider">Attachment Shared</span>
+                                </div>
+                                <p class="text-white/90 text-xs">${msg.text}</p>
+                                ${specialRender}
+                            </div>
+                            <span class="text-[9px] text-slate-500 mr-1">${dateStr}</span>
+                        `;
+                    } else {
+                        bubble.className = "flex flex-col items-start gap-1";
+                        innerHTML = `
+                            <div class="max-w-[85%] bg-slate-950 border border-slate-800 text-slate-300 rounded-2xl rounded-tl-none p-3.5 text-xs leading-relaxed font-medium shadow-md">
+                                <div class="flex items-center gap-2 pb-1.5 border-b border-slate-800/80 mb-1">
+                                    <i class="fa-solid fa-paperclip text-slate-500 text-xs"></i>
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Attachment Received</span>
+                                </div>
+                                <p class="text-slate-300 text-xs">${msg.text}</p>
+                                ${specialRender}
+                            </div>
+                            <span class="text-[9px] text-slate-500 ml-1">${dateStr}</span>
+                        `;
+                    }
+                } else {
+                    if (isMe) {
+                        bubble.className = "flex flex-col items-end gap-1";
+                        innerHTML = `
+                            <div class="max-w-[80%] bg-indigo-600 text-white rounded-2xl rounded-tr-none p-3 text-xs leading-relaxed font-medium">
+                                ${msg.text}
+                            </div>
+                            <span class="text-[9px] text-slate-500 mr-1">${dateStr}</span>
+                        `;
+                    } else {
+                        bubble.className = "flex flex-col items-start gap-1";
+                        innerHTML = `
+                            <div class="max-w-[80%] bg-slate-950 border border-slate-800 text-slate-300 rounded-2xl rounded-tl-none p-3 text-xs leading-relaxed font-medium">
+                                ${msg.text}
+                            </div>
+                            <span class="text-[9px] text-slate-500 ml-1">${dateStr}</span>
+                        `;
+                    }
+                }
+
+                bubble.innerHTML = innerHTML;
+                container.appendChild(bubble);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Details Modal Manager
+        function openDetailsModal(id) {
+            const student = state.profiles.find(p => p.id === id);
+            if (!student) return;
+
+            state.selectedModalId = id;
+            
+            const initials = student.name.split(' ').map(n => n[0]).join('').substring(0,2);
+            document.getElementById('modalInitials').textContent = initials;
+            document.getElementById('modalName').textContent = student.name;
+            document.getElementById('modalRegNo').textContent = `Reg No: ${student.regno}`;
+            document.getElementById('modalDept').textContent = student.dept;
+            document.getElementById('modalYearSec').textContent = `${student.year} (Section ${student.section})`;
+
+            // Set Laptop indicators
+            const laptopBadge = document.getElementById('modalLaptopStatus');
+            const laptopBrandText = document.getElementById('modalLaptopBrand');
+            if (student.hasLaptop) {
+                laptopBadge.textContent = "Laptop Available";
+                laptopBadge.className = "inline-flex px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/20";
+                laptopBrandText.textContent = student.laptopBrand || 'Brand unspecified';
+                laptopBrandText.classList.remove('hidden');
+            } else {
+                laptopBadge.textContent = "No Laptop";
+                laptopBadge.className = "inline-flex px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-slate-950 text-slate-500 border border-slate-800";
+                laptopBrandText.classList.add('hidden');
+            }
+
+            // Skills chips modal populator
+            const skillsContainer = document.getElementById('modalSkills');
+            skillsContainer.innerHTML = '';
+            (student.skills || []).forEach(skill => {
+                const chip = document.createElement('span');
+                chip.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-800/80";
+                chip.textContent = skill;
+                skillsContainer.appendChild(chip);
+            });
+
+            // Disable connect button if already requested
+            const connectBtn = document.getElementById('modalConnectBtn');
+            const alreadySent = state.requests.sent.some(r => r.receiverRegNo === student.regno);
+            if (alreadySent) {
+                connectBtn.disabled = true;
+                connectBtn.className = "px-5 py-2 bg-slate-800 text-slate-500 rounded-xl text-xs font-semibold cursor-not-allowed flex items-center gap-2";
+                connectBtn.innerHTML = `<i class="fa-solid fa-clock"></i> Invite Pending`;
+            } else {
+                connectBtn.disabled = false;
+                connectBtn.className = "px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2";
+                connectBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Send Collaboration Request`;
+            }
+
+            const container = document.getElementById('detailsModal');
+            const card = document.getElementById('modalCard');
+            container.classList.remove('hidden');
+            setTimeout(() => {
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeDetailsModal() {
+            const container = document.getElementById('detailsModal');
+            const card = document.getElementById('modalCard');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                container.classList.add('hidden');
+                state.selectedModalId = null;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
